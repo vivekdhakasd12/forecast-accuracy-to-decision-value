@@ -90,3 +90,41 @@ def test_settlement_columns_never_reach_the_features():
     poisoned["imbalance_price_eur_mwh"] = -1e9
     X_poison = F.build_design_matrix(poisoned, cfg)
     pd.testing.assert_frame_equal(X_clean, X_poison)
+
+
+def _drifting_panel(days: int = 3 * 365, seed: int = 1) -> pd.DataFrame:
+    """Installed capacity doubles, but feed-in only grows by half: a pure
+    bookkeeping drift with no change in weather."""
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2021-01-01", periods=days * 24, freq="h", tz="UTC")
+    hour = idx.hour.to_numpy()
+    sun = np.clip(np.sin((hour - 6) / 12 * np.pi), 0, None) * rng.beta(5, 2, len(idx))
+    growth = np.linspace(1.0, 2.0, len(idx))
+    capacity = 50_000 * growth
+    feed_in_share = np.linspace(0.7, 0.5, len(idx))          # more self-consumption
+    return pd.DataFrame({"solar_mw": sun * capacity * feed_in_share,
+                         "solar_capacity_mw": capacity}, index=idx)
+
+
+def test_effective_capacity_removes_the_bookkeeping_drift():
+    panel = _drifting_panel()
+    raw = panel.solar_mw / panel.solar_capacity_mw
+    eff = panel.solar_mw / SM.effective_capacity(panel)
+    yr = panel.index.year
+    raw_peaks = raw.groupby(yr).quantile(0.995)
+    eff_peaks = eff.groupby(yr).quantile(0.995)
+    assert raw_peaks.iloc[-1] < 0.8 * raw_peaks.iloc[0]      # the raw measure sinks
+    assert abs(eff_peaks.iloc[-1] - eff_peaks.iloc[1]) < 0.06  # the new one does not
+
+
+def test_effective_capacity_only_uses_the_past():
+    panel = _drifting_panel()
+    cut = pd.Timestamp("2022-07-01", tz="UTC")
+    clean = SM.effective_capacity(panel)
+    poisoned = panel.copy()
+    poisoned.loc[poisoned.index >= cut, "solar_mw"] *= 10.0
+    dirty = SM.effective_capacity(poisoned)
+    before = clean.index < cut
+    assert np.allclose(clean[before], dirty[before])
+    # and the poison does show up later, so the test is not vacuous
+    assert not np.allclose(clean[~before], dirty[~before])

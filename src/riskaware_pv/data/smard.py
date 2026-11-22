@@ -198,26 +198,67 @@ def build_de_panel(start: str = DEFAULT_START, end: str = DEFAULT_END,
     return df
 
 
+def effective_capacity(panel: pd.DataFrame, window_days: int = 365,
+                       quantile: float = 0.995, min_days: int = 180) -> pd.Series:
+    """Installed capacity rescaled to what actually reaches the grid data.
+
+    Dividing SMARD feed-in by installed DC capacity drifts downward over the
+    years: a sunny summer noon reads 0.46 of capacity in 2019 and 0.34 in 2025.
+    The sun did not change; more of the new capacity is rooftop PV whose output
+    is used on site and never appears as feed-in, and more plants curtail at
+    negative prices.  A model would read that bookkeeping drift as weather.
+
+    The fix keeps the monthly installed capacity, which tracks fleet growth,
+    and multiplies it by how high the output actually reached relative to it
+    (the ``quantile`` of hourly feed-in / capacity) over the ``window_days``
+    *before* each month starts.  Only the past is used, so the scale is known
+    at every gate.  The first months, which have less than ``min_days`` of
+    history, reuse the first value that can be computed; they fall in the
+    training years only.
+    """
+    cf = (panel["solar_mw"] / panel["solar_capacity_mw"]).dropna()
+    months = pd.date_range(panel.index.min().normalize(), panel.index.max(),
+                           freq="MS", tz="UTC")
+    factor = {}
+    for m in months:
+        past = cf.loc[m - pd.Timedelta(days=window_days): m - pd.Timedelta(hours=1)]
+        if past.index.normalize().nunique() >= min_days:
+            factor[m] = float(past.quantile(quantile))
+    if not factor:
+        raise ValueError("not enough history to estimate the effective capacity")
+    f = pd.Series(factor).reindex(months).bfill()
+    hourly = f.reindex(panel.index, method="ffill").bfill()
+    return (panel["solar_capacity_mw"] * hourly).rename("effective_capacity_mw")
+
+
 def load_site_series_smard(target: str = "solar", start: str = DEFAULT_START,
-                           end: str = DEFAULT_END, force: bool = False) -> pd.DataFrame:
+                           end: str = DEFAULT_END, force: bool = False,
+                           normalise: str = "effective") -> pd.DataFrame:
     """Same contract as :func:`opsd.load_site_series`, built from SMARD.
 
-    The target is a capacity factor: realised PV divided by installed DC
-    capacity.  German PV more than doubled over 2019-2025, so the raw MW series
-    would carry a large bookkeeping trend.
+    The target is a capacity factor.  ``normalise="effective"`` (default)
+    divides by :func:`effective_capacity`, which removes the downward drift of
+    feed-in relative to installed capacity.  ``normalise="capacity"`` divides
+    by installed DC capacity as Case Study 1 did with OPSD.
     """
     if target != "solar":
         raise KeyError("the SMARD panel is built for the solar target only")
     panel = build_de_panel(start, end, force=force)
+    if normalise == "effective":
+        cap = effective_capacity(panel)
+    elif normalise == "capacity":
+        cap = panel["solar_capacity_mw"]
+    else:
+        raise ValueError(f"unknown normalisation {normalise!r}")
     out = pd.DataFrame(index=panel.index)
     out["target_mw"] = panel["solar_mw"]
-    out["capacity_mw"] = panel["solar_capacity_mw"]
-    out["target"] = (panel["solar_mw"] / panel["solar_capacity_mw"]).clip(0.0, 1.2)
+    out["capacity_mw"] = cap
+    out["target"] = (panel["solar_mw"] / cap).clip(0.0, 1.2)
     for extra in ("load_mw", "price_eur_mwh", "solar_mw", "solar_forecast_tso_mw",
                   "imbalance_price_eur_mwh"):
         if extra in panel:
             out[extra] = panel[extra]
-    out.attrs["normalisation"] = "capacity"
+    out.attrs["normalisation"] = normalise
     out.attrs["country"] = "DE"
     out.attrs["source"] = "smard"
     s, e = _longest_valid_span(out["target"])

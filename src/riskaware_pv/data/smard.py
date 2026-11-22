@@ -116,20 +116,50 @@ def parse_smard_series(payload: dict) -> pd.Series:
                      index=idx)
 
 
+def select_weeks(stamps: list[int], t0_ms: int, t1_ms: int) -> list[tuple[int, int]]:
+    """Weekly files that overlap [t0, t1], each with its end (epoch ms).
+
+    A SMARD week starts on Monday 00:00 German time, so it lasts 167, 168 or
+    169 hours.  Each week's end is therefore taken from the *next* file's start,
+    not from a fixed 168 hours, which would miss the last hour of the autumn
+    clock-change week.  The newest file has no successor; it gets 169 hours.
+    """
+    stamps = sorted(stamps)
+    out = []
+    for i, s in enumerate(stamps):
+        end = stamps[i + 1] if i + 1 < len(stamps) else s + _WEEK_MS + 3_600_000
+        if s <= t1_ms and end > t0_ms:
+            out.append((s, end))
+    return out
+
+
+def _index(filter_id: int, region: str, resolution: str) -> dict:
+    """The list of weekly files; cached so a rebuild works offline."""
+    path = RAW_DIR / f"index_{filter_id}_{region}_{resolution}.json"
+    try:
+        data = _get_json(f"{SMARD_BASE}/{filter_id}/{region}/index_{resolution}.json")
+    except RuntimeError:
+        if path.exists():
+            return json.loads(path.read_text())
+        raise
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+    return data
+
+
 def fetch_smard_series(filter_id: int, region: str, start: str, end: str,
                        resolution: str = "hour", refresh: bool = False) -> pd.Series:
     """Download (or reuse) every weekly SMARD file that overlaps [start, end]."""
     t0 = pd.Timestamp(start, tz="UTC")
     t1 = pd.Timestamp(end, tz="UTC")
-    index = _get_json(f"{SMARD_BASE}/{filter_id}/{region}/index_{resolution}.json")
-    stamps = [s for s in index["timestamps"]
-              if s + _WEEK_MS > t0.value // 10**6 and s <= t1.value // 10**6]
+    index = _index(filter_id, region, resolution)
+    now_ms = pd.Timestamp.now(tz="UTC").value // 10**6
     parts = []
-    for s in stamps:
+    for s, week_end in select_weeks(index["timestamps"], t0.value // 10**6, t1.value // 10**6):
         name = f"{filter_id}_{region}_{resolution}_{s}.json"
         url = f"{SMARD_BASE}/{filter_id}/{region}/{name}"
         # A week that is not over yet will still change: never cache it.
-        complete = s + _WEEK_MS < pd.Timestamp.now(tz="UTC").value // 10**6 - 2 * 86_400_000
+        complete = week_end < now_ms - 2 * 86_400_000
         payload = (_cached_json(url, RAW_DIR / name, refresh=refresh) if complete
                    else _get_json(url))
         parts.append(parse_smard_series(payload))
@@ -190,9 +220,9 @@ def build_de_panel(start: str = DEFAULT_START, end: str = DEFAULT_END,
         except FileNotFoundError:
             df["imbalance_price_eur_mwh"] = np.nan
 
-    # SMARD's price column carries a few hours of zeros/NaN at DST switches;
-    # micro-gap interpolation in the shared QC handles them.
-    df = _quality_control(df)
+    # Fill only gaps of up to three hours.  (Hours with a price of exactly zero
+    # are real market outcomes, not gaps, and are left as they are.)
+    df = _quality_control(df, strict_gaps=True)
     PANEL_PARQUET.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(PANEL_PARQUET)
     return df

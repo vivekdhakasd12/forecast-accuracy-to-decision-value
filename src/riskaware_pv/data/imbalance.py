@@ -136,8 +136,43 @@ def _token(client_id: str, client_secret: str) -> str:
         return json.loads(resp.read().decode())["access_token"]
 
 
+def _read_rebap_file(path: Path) -> pd.DataFrame | None:
+    """Parse one cached CSV; ``None`` for an empty or header-only file."""
+    raw = path.read_bytes()
+    if not raw.strip():
+        return None
+    for enc in ("utf-8-sig", "latin-1"):
+        try:
+            text = raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+        if len(text.strip().splitlines()) < 2:
+            return None
+        return parse_rebap_csv(text)
+    raise ValueError(f"cannot decode {path}")
+
+
+def month_is_complete(path: Path, month: pd.Timestamp) -> bool:
+    """True when a cached month holds a price for every quarter hour (UTC)."""
+    if not path.exists():
+        return False
+    df = _read_rebap_file(path)
+    if df is None:
+        return False
+    start = pd.Timestamp(month).tz_localize("UTC")
+    end = start + pd.offsets.MonthBegin(1)
+    expected = int((end - start) / pd.Timedelta(minutes=15))
+    got = df.loc[start:end - pd.Timedelta(minutes=15), "rebap_short_eur_mwh"].notna().sum()
+    return int(got) >= expected
+
+
 def download_rebap(start: str, end: str, refresh: bool = False) -> list[Path]:
-    """Fetch reBAP month by month via the API and cache each month as CSV."""
+    """Fetch reBAP month by month via the API and cache each month as CSV.
+
+    A month is skipped only when its cached file is *complete*.  Quality-assured
+    reBAP is published a few weeks after the month ends, so the latest month is
+    often partial at first; it is fetched again on every call until it is full.
+    """
     cid, secret = os.environ.get("NTP_CLIENT_ID"), os.environ.get("NTP_CLIENT_SECRET")
     if not cid or not secret:
         raise FileNotFoundError(
@@ -151,7 +186,7 @@ def download_rebap(start: str, end: str, refresh: bool = False) -> list[Path]:
     for m in months:
         path = RAW_DIR / f"rebap_{m:%Y-%m}.csv"
         paths.append(path)
-        if path.exists() and not refresh:
+        if not refresh and month_is_complete(path, m):
             continue
         nxt = m + pd.offsets.MonthBegin(1)
         url = f"{API_BASE}/{m:%Y-%m-%dT%H:%M:%S}/{nxt:%Y-%m-%dT%H:%M:%S}"
@@ -168,15 +203,9 @@ def load_rebap(start: str, end: str) -> pd.DataFrame:
     files = sorted(RAW_DIR.glob("*.csv")) if RAW_DIR.exists() else []
     if not files:
         download_rebap(start, end)          # raises a clear FileNotFoundError
-    frames = []
-    for f in files:
-        raw = f.read_bytes()
-        for enc in ("utf-8-sig", "latin-1"):
-            try:
-                frames.append(parse_rebap_csv(raw.decode(enc)))
-                break
-            except UnicodeDecodeError:
-                continue
+    frames = [df for df in (_read_rebap_file(f) for f in files) if df is not None]
+    if not frames:
+        raise FileNotFoundError(f"reBAP files in {RAW_DIR} are all empty")
     out = pd.concat(frames).sort_index()
     out = out[~out.index.duplicated(keep="last")]
     return out.loc[pd.Timestamp(start, tz="UTC"):pd.Timestamp(end, tz="UTC")

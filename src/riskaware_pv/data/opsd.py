@@ -122,11 +122,28 @@ CAPACITY_COHERENCE_MAX = 1.15
 _CAPACITY_REPORTED: dict[tuple[str, str], pd.Series] = {}
 
 
-def _quality_control(df: pd.DataFrame) -> pd.DataFrame:
+def _fill_short_gaps(s: pd.Series, max_gap: int) -> pd.Series:
+    """Interpolate NaN runs of at most ``max_gap`` hours; leave longer runs alone.
+
+    ``interpolate(limit=3)`` alone is not that: it also fills the first three
+    hours of every *long* gap with a ramp towards the far side of the outage.
+    """
+    missing = s.isna()
+    run_id = (missing != missing.shift()).cumsum()
+    run_len = missing.groupby(run_id).transform("sum")
+    filled = s.interpolate(limit_area="inside")
+    return s.where(~missing | (run_len > max_gap), filled)
+
+
+def _quality_control(df: pd.DataFrame, strict_gaps: bool = False) -> pd.DataFrame:
     """Clip physically impossible values and interpolate only micro-gaps.
 
     Long gaps are left as NaN on purpose: silently filling a week of missing
     generation would manufacture skill that the model does not have.
+
+    ``strict_gaps=True`` (thesis data) fills only gaps of three hours or less.
+    The default keeps the Case Study 1 behaviour, which also filled the first
+    three hours of longer gaps, so its published numbers do not move.
     """
     out = df.copy()
     for col in ("solar_mw", "wind_mw", "load_mw"):
@@ -138,7 +155,10 @@ def _quality_control(df: pd.DataFrame) -> pd.DataFrame:
             out[col] = out[col].ffill().bfill()
     for col in ("solar_mw", "wind_mw", "load_mw", "price_eur_mwh"):
         if col in out:
-            out[col] = out[col].interpolate(limit=3, limit_area="inside")
+            if strict_gaps:
+                out[col] = _fill_short_gaps(out[col], max_gap=3)
+            else:
+                out[col] = out[col].interpolate(limit=3, limit_area="inside")
     return out
 
 

@@ -128,3 +128,81 @@ def test_effective_capacity_only_uses_the_past():
     assert np.allclose(clean[before], dirty[before])
     # and the poison does show up later, so the test is not vacuous
     assert not np.allclose(clean[~before], dirty[~before])
+
+
+# ---- caching edge cases (code review data-5, data-6, data-7) ----------------
+def _rebap_month_csv(month: str, drop_last: int = 0) -> str:
+    start = pd.Timestamp(month)
+    qh = pd.date_range(start, start + pd.offsets.MonthBegin(1), freq="15min",
+                       inclusive="left")
+    qh = qh[:len(qh) - drop_last] if drop_last else qh
+    head = "Datum;Zeitzone;von;bis;Datenkategorie;Datentyp;Einheit;reBAP unterdeckt;reBAP ueberdeckt\n"
+    rows = [f"{t:%d.%m.%Y};UTC;{t:%H:%M};{t + pd.Timedelta(minutes=15):%H:%M};reBAP;"
+            f"Qualitätsgesichert;EUR/MWh;50,00;50,00" for t in qh]
+    return head + "\n".join(rows) + "\n"
+
+
+def test_partial_month_is_fetched_again_until_complete(tmp_path, monkeypatch):
+    monkeypatch.setattr(IMB, "RAW_DIR", tmp_path)
+    (tmp_path / "rebap_2026-09.csv").write_text(_rebap_month_csv("2026-09-01"))
+    (tmp_path / "rebap_2026-10.csv").write_text(_rebap_month_csv("2026-10-01", drop_last=100))
+    assert IMB.month_is_complete(tmp_path / "rebap_2026-09.csv", pd.Timestamp("2026-09-01"))
+    assert not IMB.month_is_complete(tmp_path / "rebap_2026-10.csv", pd.Timestamp("2026-10-01"))
+
+    fetched = []
+
+    class _Resp:
+        def __init__(self, url): self.url = url
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            fetched.append(self.url)
+            return _rebap_month_csv("2026-10-01").encode()
+
+    monkeypatch.setenv("NTP_CLIENT_ID", "x")
+    monkeypatch.setenv("NTP_CLIENT_SECRET", "y")
+    monkeypatch.setattr(IMB, "_token", lambda *a: "token")
+    monkeypatch.setattr(IMB.urllib.request, "urlopen", lambda req, timeout=0: _Resp(req.full_url))
+    IMB.download_rebap("2026-09-01", "2026-10-31 23:00")
+    assert len(fetched) == 1 and "2026-10-01" in fetched[0]       # September skipped
+    assert IMB.month_is_complete(tmp_path / "rebap_2026-10.csv", pd.Timestamp("2026-10-01"))
+
+
+def test_empty_rebap_file_is_ignored(tmp_path, monkeypatch):
+    monkeypatch.setattr(IMB, "RAW_DIR", tmp_path)
+    monkeypatch.delenv("NTP_CLIENT_ID", raising=False)
+    monkeypatch.delenv("NTP_CLIENT_SECRET", raising=False)
+    (tmp_path / "rebap_2023-06.csv").write_text(REBAP_SAMPLE, encoding="utf-8")
+    (tmp_path / "rebap_2023-07.csv").write_text("")
+    out = IMB.load_rebap("2023-06-10", "2023-06-10 14:00")
+    assert len(out) == 5
+
+
+def test_only_short_gaps_are_filled():
+    from riskaware_pv.data.opsd import _fill_short_gaps
+    s = pd.Series(np.arange(30, dtype=float))
+    s[3:5] = np.nan          # 2-hour gap  -> filled
+    s[10:20] = np.nan        # 10-hour gap -> untouched, including its first hours
+    out = _fill_short_gaps(s, max_gap=3)
+    assert out[3:5].tolist() == [3.0, 4.0]
+    assert out[10:20].isna().all()
+
+
+def test_autumn_clock_change_week_is_not_cut_short():
+    # SMARD week starting Mon 2023-10-23 00:00 German time lasts 169 hours.
+    w1 = int(pd.Timestamp("2023-10-22 22:00", tz="UTC").value // 10**6)
+    w2 = int(pd.Timestamp("2023-10-29 23:00", tz="UTC").value // 10**6)
+    t0 = int(pd.Timestamp("2023-10-29 22:00", tz="UTC").value // 10**6)   # its last hour
+    weeks = SM.select_weeks([w1, w2], t0, t0)
+    assert [s for s, _ in weeks] == [w1]
+
+
+def test_smard_index_falls_back_to_cache_offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(SM, "RAW_DIR", tmp_path)
+    monkeypatch.setattr(SM, "_get_json", lambda url: {"timestamps": [1, 2, 3]})
+    assert SM._index(4068, "DE", "hour")["timestamps"] == [1, 2, 3]
+
+    def offline(url):
+        raise RuntimeError("no network")
+    monkeypatch.setattr(SM, "_get_json", offline)
+    assert SM._index(4068, "DE", "hour")["timestamps"] == [1, 2, 3]

@@ -88,6 +88,8 @@ class GBMPoint(Forecaster, ResidualQuantileMixin):
                 colsample_bytree=p["colsample_bytree"], reg_lambda=p["reg_lambda"],
                 verbose=-1, n_jobs=-1,
             )
+            if "random_state" in p:   # thesis: repeat runs with several seeds
+                kw["random_state"] = p["random_state"]
             if objective == "quantile":
                 kw.update(objective="quantile", alpha=alpha)
             return lgb.LGBMRegressor(**kw)

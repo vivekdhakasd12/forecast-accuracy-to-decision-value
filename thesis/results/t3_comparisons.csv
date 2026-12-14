@@ -1,0 +1,17 @@
+prices,battery,comparison,a,b,diff_eur_per_day,ci_lo,ci_hi,p,days,p_holm,verdict
+real,none,smart shortcut vs promise = forecast,ridge_tau,ridge_point,-0.20673494205663334,-0.8586530665758136,0.40833804707524596,0.5299232031898861,1035,1.0,no clear difference
+real,none,scenarios vs smart shortcut,ridge_stoch,ridge_tau,-2.1781370709518493,-11.002449774067806,2.992665599891126,0.5872083810765223,1035,1.0,no clear difference
+real,none,more accurate model vs yesterday's sun,ridge_point,persistence_point,3.59671564833917,-5.02290857875424,17.080724108000407,0.550348384940583,1035,1.0,no clear difference
+real,none,LightGBM vs ridge (both smart shortcut),gbm_tau,ridge_tau,2.2528248874463044,-1.2718708513052523,7.378284452909152,0.30507020306557153,1035,1.0,no clear difference
+real,4mwh,smart shortcut vs promise = forecast,ridge_tau,ridge_point,-0.5603690478364519,-1.5178804712577039,0.20391638873002646,0.2094800054519374,1035,0.8379200218077496,no clear difference
+real,4mwh,scenarios vs smart shortcut,ridge_stoch,ridge_tau,0.32559777886811186,-3.3340983797678483,3.152723942663568,0.846067897903424,1035,1.0,no clear difference
+real,4mwh,more accurate model vs yesterday's sun,ridge_point,persistence_point,-1.1518703158318766,-5.87588288902373,4.413567733648121,0.6628164848402438,1035,1.0,no clear difference
+real,4mwh,LightGBM vs ridge (both smart shortcut),gbm_tau,ridge_tau,1.1295755132633272,-1.1475490334930212,3.5131023875307856,0.33796803853836294,1035,1.0,no clear difference
+lopsided,none,smart shortcut vs promise = forecast,ridge_tau,ridge_point,-13.375282590830265,-16.463550606664384,-10.155913743891874,5.892604805307024e-17,1035,2.35704192212281e-16,a cheaper
+lopsided,none,scenarios vs smart shortcut,ridge_stoch,ridge_tau,2.6014453088900886,1.6301041400798522,3.5622420724494352,1.323622567668669e-07,1035,2.647245135337338e-07,b cheaper
+lopsided,none,more accurate model vs yesterday's sun,ridge_point,persistence_point,-10.385016306253565,-12.988229633137136,-7.545695000980356,2.1069405961469e-13,1035,6.3208217884407e-13,a cheaper
+lopsided,none,LightGBM vs ridge (both smart shortcut),gbm_tau,ridge_tau,-0.7480547144656537,-1.775313674950393,0.26107539033157623,0.14382144635971866,1035,0.14382144635971866,no clear difference
+lopsided,4mwh,smart shortcut vs promise = forecast,ridge_tau,ridge_point,-13.197252931829055,-16.41569765524058,-9.878939878835869,1.3587242609722185e-15,1035,5.434897043888874e-15,a cheaper
+lopsided,4mwh,scenarios vs smart shortcut,ridge_stoch,ridge_tau,2.2504848448369392,1.225547511196664,3.2893926090921926,1.3676730668160288e-05,1035,2.7353461336320576e-05,b cheaper
+lopsided,4mwh,more accurate model vs yesterday's sun,ridge_point,persistence_point,-9.304060590098295,-11.939796202016655,-6.53586825678818,3.202951374583861e-11,1035,9.608854123751585e-11,a cheaper
+lopsided,4mwh,LightGBM vs ridge (both smart shortcut),gbm_tau,ridge_tau,-0.05587885033144524,-1.0977315482032333,0.9711196970945688,0.9142625802910052,1035,0.9142625802910052,no clear difference

@@ -158,3 +158,16 @@ def test_missing_realised_prices_are_not_silently_settled():
     panel.loc[day[5], "imbalance_price_eur_mwh"] = np.nan
     with pytest.raises(ValueError):
         M.settlement_prices(panel, day)
+
+
+def test_promise_is_paid_at_the_real_day_ahead_price():
+    """Planned with an estimate of 50, cleared at 80: revenue uses 80."""
+    cfg = _generator_cfg()
+    hours, load = np.arange(24), np.zeros(24)
+    pv = np.full(24, 1.0)
+    gate = D.DayPrices.dual_price(np.full(24, 50.0), 20.0, 20.0)
+    real = D.DayPrices.single_price(np.full(24, 80.0), np.full(24, 90.0))
+    out = D.evaluate_commitment(-pv, pv, load, hours, cfg.battery, cfg.market,
+                                terminal_soc=0.0, prices=gate, settle_prices=real)
+    assert out["day_ahead_cost"] == pytest.approx(-24 * 80.0)
+    assert out["imbalance_cost"] == pytest.approx(0.0, abs=1e-6)

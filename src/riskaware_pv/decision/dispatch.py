@@ -487,8 +487,15 @@ def evaluate_commitment(
     res = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq, bounds=bounds,
                   method="highs")
 
-    day_ahead_cost = float(np.sum(np.maximum(schedule, 0) * pr.import_price)
-                           - np.sum(np.maximum(-schedule, 0) * pr.export_price))
+    # The promise is paid at the price the auction actually cleared at.  With
+    # ``settle_prices`` that is the realised day-ahead price, not the estimate
+    # the promise was planned with.
+    bill = pr
+    if settle_prices is not None:
+        settle_prices.check(T)
+        bill = settle_prices
+    day_ahead_cost = float(np.sum(np.maximum(schedule, 0) * bill.import_price)
+                           - np.sum(np.maximum(-schedule, 0) * bill.export_price))
     if not res.success:
         return {"status": "infeasible", "total_cost": np.inf,
                 "day_ahead_cost": day_ahead_cost, "imbalance_cost": np.inf,

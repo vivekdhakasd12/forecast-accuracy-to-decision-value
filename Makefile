@@ -2,7 +2,7 @@ PY := .venv/bin/python
 CS1 := case_study_1/experiments
 export PYTHONPATH := src
 
-.PHONY: help setup test data data-de cs1-e1 cs1-e2 cs1-e3 cs1-e4 cs1-e5 cs1-all clean-cs1 \
+.PHONY: help setup test data data-de thesis-forecasts thesis-dispatch cs1-e1 cs1-e2 cs1-e3 cs1-e4 cs1-e5 cs1-all clean-cs1 \
         e1 e2 e3 e4 e5 all
 
 help:
@@ -13,6 +13,8 @@ help:
 	@echo "Thesis"
 	@echo "  make data-de   German solar, load, day-ahead price (SMARD) + reBAP imbalance price"
 	@echo "                 (reBAP needs your keys in .env, see .env.example)"
+	@echo "  make thesis-forecasts  baseline forecasts + accuracy table (~10 min)"
+	@echo "  make thesis-dispatch   forecasts -> promises -> euros (~20 min)"
 	@echo ""
 	@echo "Case Study 1 (finished, reproducible)"
 	@echo "  make data      download OPSD and build the design matrix"
@@ -34,6 +36,18 @@ test:
 # ---- thesis ----------------------------------------------------------------
 data-de:
 	$(PY) -m riskaware_pv.data.smard --force
+
+thesis-forecasts:
+	$(PY) -W ignore thesis/experiments/t1_forecasts.py --models persistence,ridge,tso
+	for s in 1 2 3 4 5; do $(PY) -W ignore thesis/experiments/t1_forecasts.py --models gbm --seed $$s; done
+	$(PY) -W ignore thesis/experiments/t1_forecasts.py --summarise
+
+thesis-dispatch:
+	for b in none 4mwh; do for p in real lopsided; do \
+	  echo "== battery $$b, prices $$p =="; \
+	  $(PY) -W ignore thesis/experiments/t2_dispatch.py --battery $$b --prices $$p || exit 1; \
+	done; done
+	$(PY) -W ignore thesis/experiments/t2_dispatch.py --summarise
 
 # ---- Case Study 1 ------------------------------------------------------------
 data:

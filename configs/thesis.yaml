@@ -27,6 +27,18 @@ backtest:
   step_days: 30
   min_train_days: 365
 
+# Thesis year split (Week 9 plan, sec. 2). Dates are German delivery days.
+split:
+  start: "2019-01-01"
+  tune_start: "2023-01-01"     # Jan-Jun 2023: choose settings, never reported
+  calib_start: "2023-07-01"    # Jul-Dec 2023: first conformal slice
+  test_start: "2024-01-01"     # every reported number comes from here on
+  end: "2026-10-31"            # last delivery day, inclusive
+  refit_months: 3              # retrain every quarter on all data so far
+  calib_months: 6              # newest 6 months of each refit calibrate
+  embargo_days: 1              # the day in delivery at the gate is unseen
+  era_break: "2025-10-01"      # 15-minute day-ahead products from here
+
 battery:
   energy_mwh: 4.0
   power_mw: 1.0

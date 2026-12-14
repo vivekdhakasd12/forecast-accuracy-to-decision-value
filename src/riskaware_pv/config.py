@@ -82,6 +82,30 @@ class BacktestConfig:
 
 
 @dataclass
+class SplitConfig:
+    """Thesis year split (all dates are German delivery days, Europe/Berlin).
+
+    ``[start, tune_start)`` train for model selection, ``[tune_start,
+    calib_start)`` tuning, ``[calib_start, test_start)`` first conformal slice,
+    ``[test_start, end]`` test.  During the test the models are refitted every
+    ``refit_months`` on all data up to that point: the newest ``calib_months``
+    calibrate, everything older trains.  ``embargo_days`` delivery days before
+    each test block are dropped, because at the noon gate the day being
+    delivered right now is not yet observed.
+    """
+
+    start: str = "2019-01-01"
+    tune_start: str = "2023-01-01"
+    calib_start: str = "2023-07-01"
+    test_start: str = "2024-01-01"
+    end: str = "2026-10-31"        # last delivery day, inclusive
+    refit_months: int = 3
+    calib_months: int = 6
+    embargo_days: int = 1
+    era_break: str = "2025-10-01"  # day-ahead market moves to 15-minute products
+
+
+@dataclass
 class BatteryConfig:
     """Storage asset for the downstream dispatch problem (per-unit of site)."""
 
@@ -140,6 +164,7 @@ class Config:
     site: SiteConfig = field(default_factory=SiteConfig)
     forecast: ForecastConfig = field(default_factory=ForecastConfig)
     backtest: BacktestConfig = field(default_factory=BacktestConfig)
+    split: SplitConfig = field(default_factory=SplitConfig)
     battery: BatteryConfig = field(default_factory=BatteryConfig)
     market: MarketConfig = field(default_factory=MarketConfig)
     drift: DriftConfig = field(default_factory=DriftConfig)
@@ -155,7 +180,7 @@ class Config:
         raw = yaml.safe_load(path.read_text()) or {}
         sub = {
             "site": SiteConfig, "forecast": ForecastConfig,
-            "backtest": BacktestConfig, "battery": BatteryConfig,
+            "backtest": BacktestConfig, "split": SplitConfig, "battery": BatteryConfig,
             "market": MarketConfig, "drift": DriftConfig,
         }
         kwargs = {k: v(**raw.get(k, {})) for k, v in sub.items()}

@@ -1,0 +1,230 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//thesis-plan//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Thesis plan
+BEGIN:VEVENT
+UID:thesis-W8@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20261123
+DTEND;VALUE=DATE:20261128
+SUMMARY:Thesis W8: Finish data layer + settlement
+DESCRIPTION:Finish data layer: local-time gate, DST, quarter-hour settlemen
+ t. Generator LP with bounds and price vectors, NaN-safe. Non-anticipative 
+ settlement option. Benchmark D2 problem size.\n\nDone when: Data tests gre
+ en. Fallback decision at end of W8.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W8 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W9@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20261130
+DTEND;VALUE=DATE:20261205
+SUMMARY:Thesis W9: Baselines B0-B6
+DESCRIPTION:Baselines B0-B6 (see thesis/docs/week09_baselines_plan.md).\n1.
+  Year split + 3-monthly retraining, no-leakage test\n2. Forecasts B1-B4, B
+ 6 + accuracy table\n3. Generator settlement under real and lopsided prices
+ \n4. Stats (DM/HAC, block bootstrap, Holm) + two figures\n5. Plain-words r
+ esults note\nAlso: spread analysis of (imbalance - day-ahead price).\n\nDo
+ ne when: Baseline table with CIs. Methods chapter started.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W9 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W10-11@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261219
+SUMMARY:Thesis W10-11: D1 cost-weighted pinball
+DESCRIPTION:D1: cost-weighted (tau_t) pinball loss for linear, MLP and Ligh
+ tGBM. Battery = 0 equivalence check (H2).\n\nDone when: First H1/H2 result
+ .
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W10-11 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W12-13@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20261221
+DTEND;VALUE=DATE:20270102
+SUMMARY:Thesis W12-13: D2 linear decision ERM (holidays)
+DESCRIPTION:D2: linear decision ERM through the settlement LP (HiGHS). Holi
+ day weeks - buffer.\n\nDone when: Main DFL result on Regime A.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W12-13 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W14@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270104
+DTEND;VALUE=DATE:20270109
+SUMMARY:Thesis W14: D2 Regime B + start D3
+DESCRIPTION:D2 on Regime B (real German prices). Start D3 (dual subgradient
+ s).\n\nDone when: Kill/continue decision for the gradient arms.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W14 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W15@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270111
+DTEND;VALUE=DATE:20270116
+SUMMARY:Thesis W15: D3 MLP dual subgradients
+DESCRIPTION:D3: small MLP trained with settlement-dual subgradients, 5 seed
+ s.\n\nDone when: D3 result or documented negative result.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W15 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W16-17@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270130
+SUMMARY:Thesis W16-17: Penalty x storage grid + calibration
+DESCRIPTION:Penalty x storage grid, all days, trend tests (H3). Decision-le
+ vel calibration audit + ACI (H4).\n\nDone when: All core results.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W16-17 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W18@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270206
+SUMMARY:Thesis W18: Regime B robustness
+DESCRIPTION:Regime B robustness: shuffled-price control, by-regime reportin
+ g, TSO control-area sensitivity.\n\nDone when: Robustness section.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W18 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W19@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270208
+DTEND;VALUE=DATE:20270213
+SUMMARY:Thesis W19: Buffer / stretch item
+DESCRIPTION:Buffer, or one stretch item: D4 differentiable layer, drift, or
+  DK1 transfer.\n\nDone when: Optional.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W19 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W20-23@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270215
+DTEND;VALUE=DATE:20270313
+SUMMARY:Thesis W20-23: Writing
+DESCRIPTION:Writing: results, discussion, intro/related work, final figures
+  from one make target.\n\nDone when: Full draft to supervisor by end of W2
+ 2.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W20-23 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-W24@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270315
+DTEND;VALUE=DATE:20270320
+SUMMARY:Thesis W24: Revise, submit, defence prep
+DESCRIPTION:Revisions, submission, defence prep.\n\nDone when: Submission.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis W24 starts
+TRIGGER:PT9H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-ms-20261127@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20261127
+DTEND;VALUE=DATE:20261128
+SUMMARY:Thesis: W8 gate - data tests green, fallback decision
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis: W8 gate - data tests green, fallback decision
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-ms-20270108@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+SUMMARY:Thesis: kill/continue decision for gradient arms
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis: kill/continue decision for gradient arms
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-ms-20270305@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270305
+DTEND;VALUE=DATE:20270306
+SUMMARY:Thesis: full draft to supervisor
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis: full draft to supervisor
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:thesis-ms-20270319@thesis-plan
+DTSTAMP:20261126T102016Z
+DTSTART;VALUE=DATE:20270319
+DTEND;VALUE=DATE:20270320
+SUMMARY:Thesis: submission (confirm date with exam office)
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Thesis: submission (confirm date with exam office)
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
